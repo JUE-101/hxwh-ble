@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>湖湘文脉 · BLE 遥控</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --card: #1a2130;
+    --card2: #212a3d;
+    --line: #2c3850;
+    --txt: #e8ecf4;
+    --muted: #8a94a8;
+    --accent: #d9a441;
+    --accent2: #c98a2d;
+    --ok: #4cc38a;
+    --err: #f0656a;
+    --blue: #4a9ff0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 500px at 50% -10%, #1c2a3f 0%, var(--bg) 55%);
+    color: var(--txt);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 18px 16px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 20px; margin: 0; letter-spacing: 1px; }
+  h1 small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 3px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .badge {
+    font-size: 12px; padding: 5px 12px; border-radius: 20px; white-space: nowrap;
+    border: 1px solid var(--line); color: var(--muted); background: var(--card);
+  }
+  .badge.on { color: var(--ok); border-color: rgba(76,195,138,.5); background: rgba(76,195,138,.1); }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 14px; margin-bottom: 14px;
+  }
+  .card h2 {
+    font-size: 13px; margin: 0 0 12px; color: var(--accent); letter-spacing: 1px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2::before { content: ""; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; }
+  button {
+    font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card2);
+    color: var(--txt); border-radius: 10px; padding: 11px 8px; transition: .15s;
+  }
+  button:hover { border-color: var(--accent); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #1a1206;
+    border: none; font-weight: 600; padding: 13px 16px;
+  }
+  button.ghost { background: transparent; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .chp-btn { padding: 12px 4px; }
+  .chp-btn .n { display: block; font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .chp-btn.active { border-color: var(--accent); background: rgba(217,164,65,.15); }
+  .pill { border-radius: 10px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  input[type=text], input[type=number] {
+    font: inherit; background: #0c1220; border: 1px solid var(--line); color: var(--txt);
+    border-radius: 9px; padding: 11px 10px; width: 100%; outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+  input[type=number] { width: 64px; text-align: center; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  label.fld { font-size: 12px; color: var(--muted); display: block; margin: 10px 0 6px; }
+  .volval { min-width: 34px; text-align: center; font-weight: 700; color: var(--accent); font-size: 18px; }
+  .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kv .box { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 8px; text-align: center; }
+  .kv .k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .kv .v { font-size: 15px; font-weight: 600; }
+  .kv .v.accent { color: var(--accent); }
+  #poemLine { white-space: pre-wrap; word-break: break-all; line-height: 1.7; }
+  #log {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12px;
+    max-height: 240px; overflow-y: auto; background: #0a0f1a; border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; line-height: 1.6;
+  }
+  #log .ok { color: var(--ok); }
+  #log .err { color: var(--err); }
+  #log .rx { color: var(--blue); }
+  #log .tx { color: var(--accent); }
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .banner { font-size: 13px; border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+  .banner.warn { background: rgba(240,101,106,.12); border: 1px solid rgba(240,101,106,.4); color: #ffd9da; }
+  @media (max-width: 420px) {
+    .grid4 { grid-template-columns: repeat(2, 1fr); }
+    .kv { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>湖湘文脉 · BLE 遥控<small>Nordic UART Service · 设备 HXWM-OLED2</small></h1>
+    <span class="badge" id="connBadge"><span class="dot"></span>未连接</span>
+  </header>
+
+  <div id="unsupported" class="banner warn" hidden>
+    当前浏览器不支持 Web Bluetooth。请用电脑上的 <b>Chrome / Edge</b>，或安卓手机的 <b>Chrome</b>
+    打开本页（iPhone 的 Safari 暂不支持，可用 Bluefy / WebBLE 等 App）。
+  </div>
+
+  <div class="card" style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button id="connectBtn" class="primary" style="flex:1;">连接设备</button>
+    <button id="disconnectBtn" class="ghost" hidden>断开</button>
+  </div>
+
+  <!-- 状态显示 -->
+  <div class="card">
+    <h2>设备状态</h2>
+    <div class="kv">
+      <div class="box"><div class="k">篇章</div><div class="v accent" id="stCh">—</div></div>
+      <div class="box"><div class="k">第几首</div><div class="v" id="stPoem">—</div></div>
+      <div class="box"><div class="k">页面</div><div class="v" id="stPage">—</div></div>
+      <div class="box"><div class="k">当前句</div><div class="v" id="stLine">—</div></div>
+      <div class="box"><div class="k">滚动</div><div class="v" id="stPause">—</div></div>
+      <div class="box"><div class="k">反色</div><div class="v" id="stInv">—</div></div>
+    </div>
+    <label class="fld">当前诗句 / 简介内容</label>
+    <div id="poemLine" class="hint">（连接后自动同步）</div>
+  </div>
+
+  <!-- 篇章 / 诗 / 页面 -->
+  <div class="card">
+    <h2>篇章</h2>
+    <div class="grid4" id="chapters">
+      <button class="chp-btn" data-ch="1"><span class="n">篇章一</span>屈贾风骨</button>
+      <button class="chp-btn" data-ch="2"><span class="n">篇章二</span>岳麓理学</button>
+      <button class="chp-btn" data-ch="3"><span class="n">篇章三</span>潇湘诗词</button>
+      <button class="chp-btn" data-ch="4"><span class="n">篇章四</span>红色湘韵</button>
+    </div>
+    <label class="fld">同篇章两首诗</label>
+    <div class="grid2">
+      <button data-cmd="POEM 1">第 1 首</button>
+      <button data-cmd="POEM 2">第 2 首</button>
+    </div>
+    <label class="fld">页面</label>
+    <div class="grid2">
+      <button data-cmd="PAGE POEM">诗歌页面</button>
+      <button data-cmd="PAGE BIO">作者简介</button>
+    </div>
+  </div>
+
+  <!-- 滚动 / 反色 -->
+  <div class="card">
+    <h2>播放控制</h2>
+    <div class="grid2">
+      <button data-cmd="PAUSE">⏸ 暂停滚动</button>
+      <button data-cmd="RESUME">▶ 继续滚动</button>
+      <button data-cmd="INV">◐ 反色切换</button>
+      <button data-cmd="GET">↻ 刷新状态</button>
+    </div>
+  </div>
+
+  <!-- 音量 -->
+  <div class="card">
+    <h2>音量</h2>
+    <div class="row">
+      <span style="font-size:12px;color:var(--muted);">静音</span>
+      <input type="range" id="vol" min="0" max="10" value="6">
+      <span style="font-size:12px;color:var(--muted);">最大</span>
+      <span class="volval" id="volVal">6</span>
+    </div>
+  </div>
+
+  <!-- 文字编辑 -->
+  <div class="card">
+    <h2>现场改文字（只存内存，断电还原）</h2>
+
+    <label class="fld">追加一句诗（≤8 字，追加到句尾）</label>
+    <div class="row">
+      <input type="text" id="addLine" placeholder="例如：疑是地上霜" style="flex:1;min-width:140px;">
+      <button data-send="ADDLINE" data-src="addLine">追加</button>
+    </div>
+
+    <label class="fld">修改第 N 句（N 从 1 开始）</label>
+    <div class="row">
+      <input type="number" id="lineNo" value="1" min="1" max="16">
+      <input type="text" id="setLine" placeholder="新诗句" style="flex:1;min-width:120px;">
+      <button data-send="SETLINE" data-src="setLine" data-no="lineNo">修改</button>
+    </div>
+
+    <label class="fld">作者简介（逐行追加 / 清空后重写）</label>
+    <div class="row">
+      <input type="text" id="bioLine" placeholder="例如：战国末期楚国诗人" style="flex:1;min-width:140px;">
+      <button data-send="BIO_ADD" data-src="bioLine">追加简介</button>
+      <button data-cmd="BIO_CLEAR">清空简介</button>
+    </div>
+
+    <label class="fld"></label>
+    <button data-cmd="RESET_TEXT" class="ghost" style="width:100%;color:var(--err);border-color:rgba(240,101,106,.4);">
+      恢复出厂文案
+    </button>
+  </div>
+
+  <!-- 日志 -->
+  <div class="card">
+    <h2>收发日志</h2>
+    <div id="log"></div>
+  </div>
+
+  <p class="hint" style="margin-top:4px;">
+    用法：ESP32 烧录本工程后上电 → 点「连接设备」→ 浏览器弹窗选择 <b>HXWM-OLED2</b> → 连接后订阅通知即自动同步状态。
+    电脑建议用 Chrome/Edge；安卓用 Chrome。用 <code>file://</code> 打开若连不上，可在本目录跑
+    <code>python -m http.server 8000</code> 后访问 <code>http://localhost:8000</code>（手机连同一 Wi-Fi，
+    访问 <code>http://&lt;电脑IP&gt;:8000</code>）。
+  </p>
+</div>
+
+<script>
+"use strict";
+const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // 写入命令
+const TX_UUID      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // Notify 状态
+
+const CH_NAMES = {1:"屈贾风骨", 2:"岳麓理学", 3:"潇湘诗词", 4:"红色湘韵"};
+const PAGE_NAMES = {STANDBY:"待机", AWAKE:"唤醒", POEM:"诗歌", BIO:"简介"};
+
+let device = null, rxChar = null, txChar = null;
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+const logEl = $("log");
+function log(cls, msg) {
+  const line = document.createElement("div");
+  line.className = cls;
+  line.textContent = msg;
+  logEl.appendChild(line);
+  while (logEl.childNodes.length > 200) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setConnected(on) {
+  const b = $("connBadge");
+  b.className = "badge" + (on ? " on" : "");
+  b.innerHTML = '<span class="dot"></span>' + (on ? "已连接" : "未连接");
+  $("connectBtn").hidden = on;
+  $("disconnectBtn").hidden = !on;
+  if (!on) { rxChar = null; txChar = null; device = null; }
+}
+
+async function connect() {
+  if (!navigator.bluetooth) { $("unsupported").hidden = false; return; }
+  try {
+    log("tx", "正在扫描 BLE 设备…");
+    // 设备广播里只带名字、不带服务 UUID，所以用 acceptAllDevices，
+    // 在列表里选 "HXWM-OLED2" 即可；optionalServices 用于授权访问 NUS 服务。
+    device = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [SERVICE_UUID]
+    });
+    device.addEventListener("gattserverdisconnected", () => {
+      log("err", "设备已断开连接");
+      setConnected(false);
+    });
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    rxChar = await service.getCharacteristic(RX_UUID);
+    txChar = await service.getCharacteristic(TX_UUID);
+    await txChar.startNotifications();
+    txChar.addEventListener("characteristicvaluechanged", onNotify);
+    setConnected(true);
+    log("ok", "已连接 " + (device.name || "HXWM-OLED2"));
+    send("GET");
+  } catch (e) {
+    log("err", "连接失败: " + e.message);
+    setConnected(false);
+  }
+}
+
+function disconnect() {
+  if (device && device.gatt.connected) device.gatt.disconnect();
+  setConnected(false);
+  log("tx", "已主动断开");
+}
+
+async function send(cmd) {
+  if (!rxChar) { log("err", "尚未连接，无法发送"); return false; }
+  try {
+    await rxChar.writeValue(enc.encode(cmd + "\n"));
+    log("tx", "→ " + cmd);
+    return true;
+  } catch (e) {
+    log("err", "发送失败: " + e.message);
+    return false;
+  }
+}
+
+function onNotify(event) {
+  const text = dec.decode(event.target.value);
+  log("rx", "← " + text.replace(/\n/g, " "));
+  text.split("\n").forEach(parseLine);
+}
+
+function parseLine(line) {
+  line = line.trim();
+  if (!line) return;
+  if (line.startsWith("STATE ")) {
+    const m = line.match(/CH=(\d+) POEM=(\d+) LINE=(\d+)\/(\d+) PAGE=(\w+) PAUSE=(\d+) VOL=(\d+) INV=(\d+)/);
+    if (m) {
+      $("stCh").textContent = CH_NAMES[m[1]] || ("篇章" + m[1]);
+      $("stPoem").textContent = "第 " + m[2] + " 首";
+      $("stPage").textContent = PAGE_NAMES[m[5]] || m[5];
+      $("stLine").textContent = m[3] + " / " + m[4];
+      $("stPause").textContent = m[6] === "1" ? "已暂停" : "滚动中";
+      $("stInv").textContent = m[8] === "1" ? "反色" : "正常";
+      $("vol").value = m[7]; $("volVal").textContent = m[7];
+      highlightChapter(m[1]);
+    }
+  } else if (line.startsWith("TEXT ")) {
+    const t = line.slice(5);
+    $("poemLine").textContent = t;
+  }
+  // OK / ERR 已在日志里显示，无需额外处理
+}
+
+function highlightChapter(ch) {
+  document.querySelectorAll("#chapters button").forEach(b => {
+    b.classList.toggle("active", b.dataset.ch === ch);
+  });
+}
+
+/* 事件绑定 */
+$("connectBtn").addEventListener("click", connect);
+$("disconnectBtn").addEventListener("click", disconnect);
+
+document.querySelectorAll("[data-cmd]").forEach(b => {
+  b.addEventListener("click", () => send(b.dataset.cmd));
+});
+
+document.querySelectorAll("[data-send]").forEach(b => {
+  b.addEventListener("click", () => {
+    const src = $(b.dataset.src);
+    let cmd = b.dataset.send;
+    if (b.dataset.no) {
+      const n = $(b.dataset.no).value;
+      cmd = cmd + " " + n + "," + src.value.trim();
+    } else {
+      cmd = cmd + " " + src.value.trim();
+    }
+    if (!src.value.trim()) { log("err", "请输入内容"); return; }
+    send(cmd);
+  });
+});
+
+/* 音量滑块：松手时才发送，避免拖动刷屏 */
+let volTimer = null;
+$("vol").addEventListener("input", () => {
+  $("volVal").textContent = $("vol").value;
+  clearTimeout(volTimer);
+  volTimer = setTimeout(() => send("VOL " + $("vol").value), 300);
+});
+
+if (!navigator.bluetooth) $("unsupported").hidden = false;
+</script>
+</body>
+</html>
