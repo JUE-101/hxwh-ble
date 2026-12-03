@@ -342,6 +342,10 @@ document.querySelectorAll("[data-cmd]").forEach(b => {
   b.addEventListener("click", () => send(b.dataset.cmd));
 });
 
+document.querySelectorAll("#chapters button").forEach(b => {
+  b.addEventListener("click", () => send("CH " + b.dataset.ch));
+});
+
 document.querySelectorAll("[data-send]").forEach(b => {
   b.addEventListener("click", () => {
     const src = $(b.dataset.src);
